@@ -302,6 +302,18 @@ final class WorkStore: ObservableObject {
         if let i = connections.firstIndex(where: { $0.id == c.id }) { connections[i] = c } else { connections.append(c) }
     }
 
+    /// Ask macOS for read-only calendar access and register every Mac calendar account. Returns a status message (nil = all good).
+    func connectMacCalendars() async -> String? {
+        let ok = await MacCalendarProvider.shared.requestAccess()
+        guard ok else { return "Calendar access denied. Enable it in System Settings → Privacy & Security → Calendars → MyWork, then try again." }
+        let cals = (try? MacCalendarProvider.shared.calendars()) ?? []
+        if !connections.contains(where: { $0.id == "mac" }) {
+            saveConnection(CalendarConnection(id: "mac", provider: "mac", account: "Mac calendars", calendarIDs: []))
+        }
+        syncCalendars()
+        return cals.isEmpty ? "Access granted, but macOS Calendar has no accounts. Add Google / Microsoft 365 in System Settings → Internet Accounts." : nil
+    }
+
     func removeConnection(_ c: CalendarConnection) {
         try? db.exec("DELETE FROM events WHERE user_id=? AND source=? AND calendar_id IN (\(c.calendarIDs.map { _ in "?" }.joined(separator: ",")))",
                      [db.userID, c.provider] + c.calendarIDs)

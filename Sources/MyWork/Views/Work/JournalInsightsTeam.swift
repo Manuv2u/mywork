@@ -281,12 +281,8 @@ struct TeamCalendarView: View {
     }
 
     func connectMac() async {
-        let ok = await MacCalendarProvider.shared.requestAccess()
-        guard ok else { status = "Calendar access denied. Enable it in System Settings → Privacy & Security → Calendars → MyWork."; return }
+        status = await work.connectMacCalendars()
         macCalendars = (try? MacCalendarProvider.shared.calendars()) ?? []
-        work.saveConnection(CalendarConnection(id: "mac", provider: "mac", account: "Mac calendars", calendarIDs: []))
-        status = macCalendars.isEmpty ? "Access granted, but macOS Calendar has no accounts. Add Google / Microsoft 365 in System Settings → Internet Accounts." : nil
-        work.syncCalendars()
     }
 }
 

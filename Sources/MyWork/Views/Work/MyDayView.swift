@@ -14,6 +14,26 @@ struct MyDayView: View {
     @State private var edit: EditTarget?
     @State private var info: String?
     @State private var confirmCarry = false
+    @State private var connectStatus: String?
+    @State private var connecting = false
+
+    var connectBanner: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "calendar.badge.plus").font(.title2).foregroundStyle(.blue)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Bring in your meetings").font(.callout.weight(.semibold))
+                Text(connectStatus ?? "Connect the calendars configured on this Mac (Google, Microsoft 365, iCloud). Read-only — MyWork never changes them.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button {
+                connecting = true
+                Task { connectStatus = await work.connectMacCalendars(); connecting = false }
+            } label: { connecting ? AnyView(ProgressView().controlSize(.small)) : AnyView(Text("Connect Mac calendars")) }
+                .buttonStyle(.borderedProminent).disabled(connecting)
+        }
+        .padding(12).background(Color.blue.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+    }
 
     var body: some View {
         let p = work.planner
@@ -29,6 +49,7 @@ struct MyDayView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     header(isToday)
                     QuickAddBar(day: day)
+                    if work.connections.isEmpty { connectBanner }
                     if let e = work.lastError { Notice(title: "Not saved", text: e).onTapGesture { work.lastError = nil } }
                     timeCards(full, a, isToday)
                     if full.isWorkDay && full.focusMin < 60 {

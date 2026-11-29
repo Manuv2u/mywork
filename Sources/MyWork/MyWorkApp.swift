@@ -143,7 +143,7 @@ struct ContentView: View {
     }
 
     func row(_ p: Page, badge: Int = 0) -> some View {
-        Label(p.rawValue, systemImage: p.icon).tag(p).badge(badge)
+        Label(p.rawValue, systemImage: p.icon).badge(badge).tag(Optional(p))
     }
 }
 
